@@ -4,7 +4,9 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   getMyJobs,
   updateJobStatus,
-  getSubscriptionStatus
+  getSubscriptionStatus,
+  sendCompletionOtp,
+  verifyCompletionOtp
 } from '../services/technicianService';
 
 export const STEPS = [
@@ -45,6 +47,13 @@ export const useTechnicianDashboard = () => {
   const [subscription, setSubscription] = useState(null);
   const [subLoading, setSubLoading] = useState(true);
 
+  // Completion OTP
+  const [completionJob, setCompletionJob] = useState(null);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState('');
+
   // Fetch Jobs
   const fetchJobs = useCallback(async () => {
     setJobsLoading(true);
@@ -54,7 +63,6 @@ export const useTechnicianDashboard = () => {
       const response = await getMyJobs(null, 10);
       const body = response.data;
 
-      // Same paginated response structure as getMatchingRequests()
       const data = body?.data;
 
       const requests = Array.isArray(data)
@@ -167,7 +175,9 @@ export const useTechnicianDashboard = () => {
       (step) => step.status === currentJob.status
     );
 
-    if (stepIdx === -1 || stepIdx >= STEPS.length - 1) {
+    // Only ACCEPTED -> IN_PROGRESS using normal status API.
+    // COMPLETED requires OTP verification.
+    if (stepIdx === -1 || stepIdx >= 1) {
       return;
     }
 
@@ -206,6 +216,91 @@ export const useTechnicianDashboard = () => {
     }
   };
 
+  // Open OTP card
+  const openCompletionOtp = () => {
+    if (!currentJob || currentJob.status !== 'IN_PROGRESS') return;
+
+    setCompletionJob(currentJob);
+    setOtpSent(false);
+    setOtpError('');
+  };
+
+  // Close OTP card
+  const closeCompletionOtp = () => {
+    setCompletionJob(null);
+    setOtpSent(false);
+    setOtpError('');
+  };
+
+  // Send OTP to customer
+  const handleSendCompletionOtp = async () => {
+    if (!completionJob || otpSending) return;
+
+    setOtpSending(true);
+    setOtpError('');
+
+    try {
+      const response = await sendCompletionOtp(completionJob.id);
+      const body = response.data;
+
+      if (!body.success) {
+        setOtpError(body.message || 'Could not send OTP');
+        return;
+      }
+
+      setOtpSent(true);
+
+    } catch (err) {
+      setOtpError(
+        err?.response?.data?.message ||
+        'Could not send OTP'
+      );
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  // Verify OTP and complete job
+  const handleVerifyCompletionOtp = async (otp) => {
+    if (!completionJob || otpVerifying || !otpSent) return;
+
+    setOtpVerifying(true);
+    setOtpError('');
+
+    try {
+      const response = await verifyCompletionOtp(
+        completionJob.id,
+        otp
+      );
+
+      const body = response.data;
+
+      if (!body.success) {
+        setOtpError(body.message || 'Invalid OTP');
+        return;
+      }
+
+      // Update local job only after backend verification succeeds.
+      setJobs((prev) =>
+        prev.map((job) =>
+          job.id === completionJob.id
+            ? { ...job, status: 'COMPLETED' }
+            : job
+        )
+      );
+
+      closeCompletionOtp();
+
+    } catch (err) {
+      setOtpError(
+        err?.response?.data?.message ||
+        'OTP verification failed'
+      );
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
   return {
     jobsLoading,
     error,
@@ -218,6 +313,17 @@ export const useTechnicianDashboard = () => {
     completedJobs,
     subscription,
     subLoading,
-    fetchSubscription
+    fetchSubscription,
+
+    // Completion OTP
+    completionJob,
+    otpSent,
+    otpSending,
+    otpVerifying,
+    otpError,
+    openCompletionOtp,
+    closeCompletionOtp,
+    handleSendCompletionOtp,
+    handleVerifyCompletionOtp
   };
 };

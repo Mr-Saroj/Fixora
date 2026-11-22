@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useAppDispatch } from '../../../redux/hooks';
 import { setUnreadCount } from '../../../redux/slices/notificationSlice';
-import { getUnreadCount } from '../services/notificationService';
+// import { getUnreadCount } from '../services/notificationService';
 import { POLLING } from '../utils/layoutUtils';
 
 /**

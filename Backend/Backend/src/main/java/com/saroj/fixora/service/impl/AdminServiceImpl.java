@@ -13,21 +13,21 @@ import com.saroj.fixora.repository.UserRepository;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.AdminService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class AdminServiceImpl implements AdminService {
 
     private static final String ADMIN_EMAIL = "admin@gmail.com";
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private TechnicianProfileRepository technicianProfileRepository;
+    private final UserRepository userRepository;
+    private final TechnicianProfileRepository technicianProfileRepository;
 
     private boolean isNotAdmin(String email) {
         return !ADMIN_EMAIL.equals(email);

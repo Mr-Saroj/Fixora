@@ -1,21 +1,22 @@
 package com.saroj.fixora.repository;
 
-import com.saroj.fixora.model.Notification;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.mongodb.repository.MongoRepository;
 
-import java.util.List;
+import com.saroj.fixora.model.Notification;
 
-public interface NotificationRepository extends MongoRepository<Notification, String> {
+public interface NotificationRepository
+        extends MongoRepository<Notification, String> {
 
-    // get all notifications for a technician (newest first)
-    List<Notification> findByTechnicianIdOrderByCreatedAtDesc(String technicianId);
+    boolean existsByRequestId(String requestId);
 
-    // get only unread notifications
-    List<Notification> findByTechnicianIdAndReadFalse(String technicianId);
+    List<Notification>
+    findByCategoryIgnoreCaseAndCityIgnoreCaseOrderByCreatedAtDesc(
+            String category,
+            String city
+    );
 
-    // count unread notifications
-    long countByTechnicianIdAndReadFalse(String technicianId);
-
-    // delete all notifications for a technician
-    void deleteByTechnicianId(String technicianId);
+    Optional<Notification> findByRequestId(String requestId);
 }

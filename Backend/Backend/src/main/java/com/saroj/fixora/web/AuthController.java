@@ -1,32 +1,30 @@
 package com.saroj.fixora.web;
 
-import java.net.http.HttpHeaders;
 import java.time.Duration;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
-import com.saroj.fixora.dto.AuthMeResponse;
+
 import com.saroj.fixora.dto.ForgotPasswordRequest;
 import com.saroj.fixora.dto.LoginRequest;
 import com.saroj.fixora.dto.RegisterRequest;
 import com.saroj.fixora.dto.ResetPasswordRequest;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.AuthService;
-import com.saroj.fixora.model.User;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
-    @Autowired
-    private AuthService authService;
+
+    private final AuthService authService;
 
     @Value("${app.cookie.secure:false}")
     private boolean cookieSecure;

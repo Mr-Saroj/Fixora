@@ -1,3 +1,4 @@
+
 import React from 'react';
 import GradientButton from '../../../components/ui/GradientButton';
 
@@ -7,7 +8,6 @@ const RequestForm = ({
   setFormData,
   uploadedPhotos,
   locationStatus,
-  coordinates,
   fileInputRef,
   fetchCurrentLocation,
   handlePhotoUpload,
@@ -22,31 +22,47 @@ const RequestForm = ({
       <div className="max-w-4xl mx-auto mb-8">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2.5 bg-gradient-to-br from-[#004ac6]/10 to-[#57dffe]/5 rounded-xl border border-[#004ac6]/10">
-            <span className="material-symbols-outlined text-[#004ac6] text-[24px]">assignment</span>
+            <span className="material-symbols-outlined text-[#004ac6] text-[24px]">
+              assignment
+            </span>
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">Create Service Request</h1>
-            <p className="text-sm text-slate-400">Fill in the details below and we'll connect you with a verified professional.</p>
+            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight">
+              Create Service Request
+            </h1>
+            <p className="text-sm text-slate-400">
+              Fill in the details below and we'll connect you with a verified professional.
+            </p>
           </div>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-4xl mx-auto space-y-6 pb-12">
 
-        {/* --- Section 1: Personal Information --- */}
+        {/* Section 1: Personal Information */}
         <div className="bg-white rounded-2xl border border-slate-100/80 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.02),0_10px_30px_-8px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">person</span>
-            <h2 className="font-bold text-slate-800 text-sm tracking-tight">Personal Information</h2>
+            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">
+              person
+            </span>
+            <h2 className="font-bold text-slate-800 text-sm tracking-tight">
+              Personal Information
+            </h2>
           </div>
+
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+
             {/* Full Name */}
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Full Name <span className="text-red-400">*</span>
               </label>
+
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">badge</span>
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">
+                  badge
+                </span>
+
                 <input
                   type="text"
                   name="fullName"
@@ -54,7 +70,7 @@ const RequestForm = ({
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
-                  placeholder="e.g., Alex Johnson"
+                  placeholder="Enter your full name"
                   className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
@@ -65,8 +81,12 @@ const RequestForm = ({
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Mobile Number <span className="text-red-400">*</span>
               </label>
+
               <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-500 text-xs font-bold">+1</span>
+                <span className="absolute left-3 top-2.5 text-slate-500 text-xs font-bold">
+                  +91
+                </span>
+
                 <input
                   type="tel"
                   name="mobileNumber"
@@ -74,31 +94,45 @@ const RequestForm = ({
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
-                  placeholder="(555) 123-4567"
-                  className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  placeholder="9876543210"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-12 pr-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 />
-                <span className="material-symbols-outlined absolute right-3 top-2.5 text-slate-400 text-[18px]">phone_iphone</span>
+
+                <span className="material-symbols-outlined absolute right-3 top-2.5 text-slate-400 text-[18px]">
+                  phone_iphone
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* --- Section 2: Service Details --- */}
+        {/* Section 2: Service Details */}
         <div className="bg-white rounded-2xl border border-slate-100/80 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.02),0_10px_30px_-8px_rgba(0,0,0,0.04)] overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">build</span>
-            <h2 className="font-bold text-slate-800 text-sm tracking-tight">Service Details</h2>
+            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">
+              build
+            </span>
+            <h2 className="font-bold text-slate-800 text-sm tracking-tight">
+              Service Details
+            </h2>
           </div>
+
           <div className="p-6 space-y-5">
-            {/* Category + Urgency Row */}
+
+            {/* Category + Urgency */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
               {/* Category */}
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Service Category <span className="text-red-400">*</span>
                 </label>
+
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">category</span>
+                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">
+                    category
+                  </span>
+
                   <select
                     name="category"
                     value={formData.category}
@@ -107,7 +141,9 @@ const RequestForm = ({
                     disabled={isSubmitting}
                     className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-700 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all appearance-none disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <option value="" disabled>Select a category...</option>
+                    <option value="" disabled>
+                      Select a category...
+                    </option>
                     <option value="plumbing">Plumbing</option>
                     <option value="electrical">Electrical</option>
                     <option value="hvac">HVAC</option>
@@ -117,13 +153,19 @@ const RequestForm = ({
                     <option value="appliance">Appliance Repair</option>
                     <option value="other">Other</option>
                   </select>
-                  <span className="material-symbols-outlined absolute right-3 top-2.5 text-slate-400 text-[18px] pointer-events-none">expand_more</span>
+
+                  <span className="material-symbols-outlined absolute right-3 top-2.5 text-slate-400 text-[18px] pointer-events-none">
+                    expand_more
+                  </span>
                 </div>
               </div>
 
               {/* Urgency */}
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Urgency Level</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Urgency Level
+                </label>
+
                 <div className="flex gap-2 h-[42px]">
                   <button
                     type="button"
@@ -135,9 +177,12 @@ const RequestForm = ({
                         : 'bg-slate-50 text-slate-400 border-slate-100 hover:border-slate-300'
                       }`}
                   >
-                    <span className="material-symbols-outlined text-[16px]">schedule</span>
+                    <span className="material-symbols-outlined text-[16px]">
+                      schedule
+                    </span>
                     Standard
                   </button>
+
                   <button
                     type="button"
                     disabled={isSubmitting}
@@ -148,7 +193,9 @@ const RequestForm = ({
                         : 'bg-slate-50 text-slate-400 border-slate-100 hover:border-slate-300'
                       }`}
                   >
-                    <span className="material-symbols-outlined text-[16px]">emergency</span>
+                    <span className="material-symbols-outlined text-[16px]">
+                      emergency
+                    </span>
                     Emergency
                   </button>
                 </div>
@@ -160,38 +207,58 @@ const RequestForm = ({
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Issue Description <span className="text-red-400">*</span>
               </label>
+
               <textarea
                 name="description"
                 value={formData.description}
                 onChange={handleInputChange}
                 required
                 disabled={isSubmitting}
+                maxLength={500}
                 rows={4}
-                placeholder="Describe the issue in detail. E.g., The kitchen faucet is leaking from the base, and there's water pooling under the sink cabinet..."
+                placeholder="Describe the issue in detail..."
                 className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all resize-none leading-relaxed disabled:opacity-60 disabled:cursor-not-allowed"
               />
+
               <div className="flex justify-between mt-1.5">
-                <span className="text-[11px] text-slate-400">Be specific for faster matching</span>
-                <span className="text-[11px] text-slate-400 font-mono">{formData.description.length}/500</span>
+                <span className="text-[11px] text-slate-400">
+                  Be specific for faster matching
+                </span>
+
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {formData.description.length}/500
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* --- Section 3: Location --- */}
+        {/* Section 3: Service Location */}
         <div className="bg-white rounded-2xl border border-slate-100/80 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.02),0_10px_30px_-8px_rgba(0,0,0,0.04)] overflow-hidden">
+
           <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">location_on</span>
-            <h2 className="font-bold text-slate-800 text-sm tracking-tight">Service Location</h2>
+            <span className="material-symbols-outlined text-[#004ac6] text-[20px]">
+              location_on
+            </span>
+
+            <h2 className="font-bold text-slate-800 text-sm tracking-tight">
+              Service Location
+            </h2>
           </div>
+
           <div className="p-6 space-y-4">
-            {/* Location Input */}
+
+            {/* Full Address */}
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                Address <span className="text-red-400">*</span>
+                Full Address <span className="text-red-400">*</span>
               </label>
+
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">pin_drop</span>
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">
+                  pin_drop
+                </span>
+
                 <input
                   type="text"
                   name="location"
@@ -199,13 +266,13 @@ const RequestForm = ({
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
-                  placeholder="Enter your full address manually..."
+                  placeholder="House number, street, area..."
                   className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
 
-            {/* Fetch Location Button */}
+            {/* Current Location Button */}
             <button
               type="button"
               onClick={fetchCurrentLocation}
@@ -222,69 +289,198 @@ const RequestForm = ({
             >
               {locationStatus === 'fetching' ? (
                 <>
-                  <svg className="animate-spin h-4 w-4 text-[#004ac6]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                  <svg
+                    className="animate-spin h-4 w-4 text-[#004ac6]"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
                   </svg>
                   Detecting your location...
                 </>
               ) : locationStatus === 'success' ? (
                 <>
-                  <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                  <span className="material-symbols-outlined text-[18px]">
+                    check_circle
+                  </span>
                   Location detected successfully
                 </>
               ) : locationStatus === 'error' ? (
                 <>
-                  <span className="material-symbols-outlined text-[18px]">error</span>
-                  Location access denied — enter manually
+                  <span className="material-symbols-outlined text-[18px]">
+                    error
+                  </span>
+                  Location detection failed — enter manually
                 </>
               ) : (
                 <>
-                  <span className="material-symbols-outlined text-[18px]">my_location</span>
+                  <span className="material-symbols-outlined text-[18px]">
+                    my_location
+                  </span>
                   Use Current Location
                 </>
               )}
             </button>
 
-            {/* Coordinates Display */}
-            {coordinates && (
-              <div className="flex items-center gap-3 bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-100">
-                <span className="material-symbols-outlined text-slate-400 text-[18px]">gps_fixed</span>
-                <div className="flex-1">
-                  <span className="text-[11px] text-slate-400 font-medium block">GPS COORDINATES</span>
-                  <span className="text-xs font-mono text-slate-600">
-                    {coordinates.lat.toFixed(6)}, {coordinates.lng.toFixed(6)}
-                  </span>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">ACCURATE</span>
+            {/* State and District */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  State <span className="text-red-400">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                  placeholder="Enter state"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60"
+                />
               </div>
-            )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  District <span className="text-red-400">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="district"
+                  value={formData.district}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                  placeholder="Enter district"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            {/* City and PIN Code */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  City <span className="text-red-400">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                  placeholder="Enter city"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  PIN Code <span className="text-red-400">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  name="pinCode"
+                  value={formData.pinCode}
+                  onChange={handleInputChange}
+                  required
+                  disabled={isSubmitting}
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  placeholder="6-digit PIN code"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            {/* Nearby Landmark */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                Nearby Landmark
+              </label>
+
+              <input
+                type="text"
+                name="nearbyLandmark"
+                value={formData.nearbyLandmark}
+                onChange={handleInputChange}
+                disabled={isSubmitting}
+                placeholder="e.g. Near Ram Mandir, opposite City Mall"
+                className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:ring-2 focus:ring-[#004ac6]/20 focus:border-[#004ac6] outline-none transition-all disabled:opacity-60"
+              />
+            </div>
+
+            <p className="text-[11px] text-slate-400">
+              Verify your detected address and location details before submitting.
+            </p>
+
           </div>
         </div>
 
-        {/* --- Section 4: Photo Upload --- */}
+        {/* Section 4: Photo Upload */}
         <div className="bg-white rounded-2xl border border-slate-100/80 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.02),0_10px_30px_-8px_rgba(0,0,0,0.04)] overflow-hidden">
+
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#004ac6] text-[20px]">photo_camera</span>
-              <h2 className="font-bold text-slate-800 text-sm tracking-tight">Damage Photos</h2>
+              <span className="material-symbols-outlined text-[#004ac6] text-[20px]">
+                photo_camera
+              </span>
+
+              <h2 className="font-bold text-slate-800 text-sm tracking-tight">
+                Damage Photos
+              </h2>
             </div>
-            <span className="text-[11px] text-slate-400 font-medium">Optional but recommended</span>
+
+            <span className="text-[11px] text-slate-400 font-medium">
+              Optional but recommended
+            </span>
           </div>
+
           <div className="p-6">
+
             {/* Upload Area */}
             <div
               onClick={() => !isSubmitting && fileInputRef.current?.click()}
-              className={`border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center transition-all duration-200 group ${isSubmitting ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-[#004ac6]/40 hover:bg-[#004ac6]/[0.02]'
-                }`}
+              className={`border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center transition-all duration-200 group ${
+                isSubmitting
+                  ? 'opacity-60 cursor-not-allowed'
+                  : 'cursor-pointer hover:border-[#004ac6]/40 hover:bg-[#004ac6]/[0.02]'
+              }`}
             >
               <div className="w-16 h-16 mx-auto mb-4 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-100 group-hover:bg-[#004ac6]/5 group-hover:border-[#004ac6]/20 transition-all duration-200">
-                <span className="material-symbols-outlined text-slate-300 text-[32px] group-hover:text-[#004ac6] transition-colors duration-200">cloud_upload</span>
+                <span className="material-symbols-outlined text-slate-300 text-[32px] group-hover:text-[#004ac6] transition-colors duration-200">
+                  cloud_upload
+                </span>
               </div>
+
               <p className="text-sm font-semibold text-slate-600 group-hover:text-[#004ac6] transition-colors">
                 Click to upload photos
               </p>
-              <p className="text-xs text-slate-400 mt-1">PNG, JPG, or WEBP up to 10MB each • Max 5 photos</p>
+
+              <p className="text-xs text-slate-400 mt-1">
+                PNG, JPG, or WEBP up to 10MB each • Max 5 photos
+              </p>
+
               <input
                 ref={fileInputRef}
                 type="file"
@@ -296,7 +492,7 @@ const RequestForm = ({
               />
             </div>
 
-            {/* Photo Previews Grid */}
+            {/* Photo Previews */}
             {uploadedPhotos.length > 0 && (
               <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                 {uploadedPhotos.map((photo, index) => (
@@ -309,10 +505,17 @@ const RequestForm = ({
                       alt={photo.name}
                       className="w-full h-full object-cover"
                     />
+
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-1">
-                      <span className="text-white text-[10px] font-medium truncate px-2 max-w-full">{photo.name}</span>
-                      <span className="text-white/60 text-[10px]">{photo.size}</span>
+                      <span className="text-white text-[10px] font-medium truncate px-2 max-w-full">
+                        {photo.name}
+                      </span>
+
+                      <span className="text-white/60 text-[10px]">
+                        {photo.size}
+                      </span>
                     </div>
+
                     <button
                       type="button"
                       disabled={isSubmitting}
@@ -322,8 +525,11 @@ const RequestForm = ({
                       }}
                       className="absolute top-1.5 right-1.5 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/photo:opacity-100 transition-all duration-200 hover:bg-red-600 shadow-sm disabled:opacity-0"
                     >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
+                      <span className="material-symbols-outlined text-[14px]">
+                        close
+                      </span>
                     </button>
+
                     <div className="absolute bottom-1.5 left-1.5 w-5 h-5 bg-black/50 backdrop-blur-sm text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                       {index + 1}
                     </div>
@@ -333,11 +539,19 @@ const RequestForm = ({
                 {uploadedPhotos.length < 5 && (
                   <div
                     onClick={() => !isSubmitting && fileInputRef.current?.click()}
-                    className={`aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center transition-all duration-200 ${isSubmitting ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-[#004ac6]/40 hover:bg-[#004ac6]/[0.02]'
-                      }`}
+                    className={`aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center transition-all duration-200 ${
+                      isSubmitting
+                        ? 'opacity-60 cursor-not-allowed'
+                        : 'cursor-pointer hover:border-[#004ac6]/40 hover:bg-[#004ac6]/[0.02]'
+                    }`}
                   >
-                    <span className="material-symbols-outlined text-slate-300 text-[24px]">add</span>
-                    <span className="text-[10px] text-slate-400 mt-0.5">Add</span>
+                    <span className="material-symbols-outlined text-slate-300 text-[24px]">
+                      add
+                    </span>
+
+                    <span className="text-[10px] text-slate-400 mt-0.5">
+                      Add
+                    </span>
                   </div>
                 )}
               </div>
@@ -345,26 +559,36 @@ const RequestForm = ({
 
             {uploadedPhotos.length > 0 && (
               <div className="mt-3 flex items-center gap-2">
-                <span className="material-symbols-outlined text-emerald-500 text-[16px]">check_circle</span>
+                <span className="material-symbols-outlined text-emerald-500 text-[16px]">
+                  check_circle
+                </span>
+
                 <span className="text-xs text-slate-500">
-                  <span className="font-bold text-slate-700">{uploadedPhotos.length}</span>/5 photos attached
+                  <span className="font-bold text-slate-700">
+                    {uploadedPhotos.length}
+                  </span>
+                  /5 photos attached
                 </span>
               </div>
             )}
           </div>
         </div>
 
-        {/* --- Submit Actions --- */}
+        {/* Submit Actions */}
         <div className="flex flex-col sm:flex-row gap-3 justify-end">
+
           <button
             type="button"
             onClick={handleReset}
             disabled={isSubmitting}
             className="px-6 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-[18px]">restart_alt</span>
+            <span className="material-symbols-outlined text-[18px]">
+              restart_alt
+            </span>
             Clear Form
           </button>
+
           <GradientButton
             type="submit"
             size="large"
@@ -374,8 +598,10 @@ const RequestForm = ({
             <span className={`material-symbols-outlined text-[18px] mr-2 ${isSubmitting ? 'animate-spin' : ''}`}>
               {isSubmitting ? 'progress_activity' : 'send'}
             </span>
+
             {isSubmitting ? 'Submitting...' : 'Submit Request'}
           </GradientButton>
+
         </div>
       </form>
     </main>

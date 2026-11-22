@@ -14,6 +14,9 @@ import com.saroj.fixora.repository.TechnicianProfileRepository;
 import com.saroj.fixora.repository.UserRepository;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.PaymentService;
+
+import lombok.RequiredArgsConstructor;
+
 import com.saroj.fixora.model.enums.Role;
 
 import org.json.JSONObject;
@@ -31,6 +34,7 @@ import java.util.HexFormat;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
     @Value("${razorpay.key.id}")
@@ -41,14 +45,6 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final UserRepository userRepository;
     private final TechnicianProfileRepository technicianProfileRepository;
-
-    public PaymentServiceImpl(
-            UserRepository userRepository,
-            TechnicianProfileRepository technicianProfileRepository) {
-
-        this.userRepository = userRepository;
-        this.technicianProfileRepository = technicianProfileRepository;
-    }
 
     // Step 1: Create Razorpay order
     @Override

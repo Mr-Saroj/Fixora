@@ -89,7 +89,8 @@ public class SecurityConfig {
                         // TECHNICIAN ROUTES
                         // ============================================
 
-                        .requestMatchers("/api/technician/**")
+                        .requestMatchers("/api/technician/**",
+                                "/api/notifications")
                         .hasRole("TECHNICIAN")
 
                         // ============================================

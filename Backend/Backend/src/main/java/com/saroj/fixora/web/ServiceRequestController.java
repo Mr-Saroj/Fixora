@@ -3,19 +3,22 @@ package com.saroj.fixora.web;
 import com.saroj.fixora.dto.RatingRequest;
 import com.saroj.fixora.dto.ServiceRequestDTO;
 import com.saroj.fixora.dto.UpdateStatusRequest;
+import com.saroj.fixora.dto.VerifyCompletionOtpRequest;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.ServiceRequestService;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/requests")
+@RequiredArgsConstructor
 public class ServiceRequestController {
 
-    @Autowired
-    private ServiceRequestService requestService;
+
+    private final ServiceRequestService requestService;
 
     // Customer creates a new service request
     @PostMapping
@@ -82,5 +85,31 @@ public class ServiceRequestController {
             Authentication authentication) {
         String email = authentication.getName();
         return ResponseEntity.ok(requestService.rateTechnician(id, email, dto));
+    }
+
+    @PostMapping("/{requestId}/completion-otp")
+    public ResponseEntity<ApiResponse<?>> sendCompletionOtp(
+            @PathVariable String requestId,
+            Authentication authentication) {
+
+        ApiResponse<?> response = requestService.sendCompletionOtp(
+                requestId,
+                authentication.getName());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{requestId}/verify-completion-otp")
+    public ResponseEntity<ApiResponse<?>> verifyCompletionOtp(
+            @PathVariable String requestId,
+            @RequestBody VerifyCompletionOtpRequest dto,
+            Authentication authentication) {
+
+        ApiResponse<?> response = requestService.verifyCompletionOtp(
+                requestId,
+                authentication.getName(),
+                dto.getOtp());
+
+        return ResponseEntity.ok(response);
     }
 }

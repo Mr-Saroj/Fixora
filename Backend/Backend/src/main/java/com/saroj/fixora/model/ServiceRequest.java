@@ -1,3 +1,4 @@
+
 package com.saroj.fixora.model;
 
 import com.saroj.fixora.model.enums.RequestStatus;
@@ -22,9 +23,14 @@ public class ServiceRequest implements Serializable {
     private String customerId;
     private String fullName;
     private String mobileNumber;
+
+    // Customer location
     private String location;
-    private Double latitude;
-    private Double longitude;
+    private String state;
+    private String district;
+    private String city;
+    private String pinCode;
+    private String nearbyLandmark;
 
     @Indexed
     private TechnicianType category;
@@ -33,7 +39,7 @@ public class ServiceRequest implements Serializable {
     private String urgency;
     private List<String> photoUrls;
 
-    @Indexed
+    @Indexed(name="status_1")
     private RequestStatus status = RequestStatus.PENDING;
 
     private String assignedTechnicianId;
@@ -44,65 +50,185 @@ public class ServiceRequest implements Serializable {
     @CreatedDate
     private LocalDateTime createdAt;
 
-    private LocalDateTime acceptedAt;       // ← NEW
-    private LocalDateTime inProgressAt;     // ← NEW
-    private LocalDateTime completedAt;      // ← NEW
+    private LocalDateTime acceptedAt;
+    private LocalDateTime inProgressAt;
+    private LocalDateTime completedAt;
 
     // Getters and Setters
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
 
-    public String getCustomerId() { return customerId; }
-    public void setCustomerId(String customerId) { this.customerId = customerId; }
+    public String getId() {
+        return id;
+    }
 
-    public String getFullName() { return fullName; }
-    public void setFullName(String fullName) { this.fullName = fullName; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getMobileNumber() { return mobileNumber; }
-    public void setMobileNumber(String mobileNumber) { this.mobileNumber = mobileNumber; }
+    public String getCustomerId() {
+        return customerId;
+    }
 
-    public String getLocation() { return location; }
-    public void setLocation(String location) { this.location = location; }
+    public void setCustomerId(String customerId) {
+        this.customerId = customerId;
+    }
 
-    public Double getLatitude() { return latitude; }
-    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public String getFullName() {
+        return fullName;
+    }
 
-    public Double getLongitude() { return longitude; }
-    public void setLongitude(Double longitude) { this.longitude = longitude; }
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
 
-    public TechnicianType getCategory() { return category; }
-    public void setCategory(TechnicianType category) { this.category = category; }
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
 
-    public String getUrgency() { return urgency; }
-    public void setUrgency(String urgency) { this.urgency = urgency; }
+    public String getLocation() {
+        return location;
+    }
 
-    public List<String> getPhotoUrls() { return photoUrls; }
-    public void setPhotoUrls(List<String> photoUrls) { this.photoUrls = photoUrls; }
+    public void setLocation(String location) {
+        this.location = location;
+    }
 
-    public RequestStatus getStatus() { return status; }
-    public void setStatus(RequestStatus status) { this.status = status; }
+    public String getState() {
+        return state;
+    }
 
-    public String getAssignedTechnicianId() { return assignedTechnicianId; }
-    public void setAssignedTechnicianId(String id) { this.assignedTechnicianId = id; }
+    public void setState(String state) {
+        this.state = state;
+    }
 
-    public Integer getRating() { return rating; }
-    public void setRating(Integer rating) { this.rating = rating; }
+    public String getDistrict() {
+        return district;
+    }
 
-    public String getReview() { return review; }
-    public void setReview(String review) { this.review = review; }
+    public void setDistrict(String district) {
+        this.district = district;
+    }
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public String getCity() {
+        return city;
+    }
 
-    public LocalDateTime getAcceptedAt() { return acceptedAt; }
-    public void setAcceptedAt(LocalDateTime acceptedAt) { this.acceptedAt = acceptedAt; }
+    public void setCity(String city) {
+        this.city = city;
+    }
 
-    public LocalDateTime getInProgressAt() { return inProgressAt; }
-    public void setInProgressAt(LocalDateTime inProgressAt) { this.inProgressAt = inProgressAt; }
+    public String getPinCode() {
+        return pinCode;
+    }
 
-    public LocalDateTime getCompletedAt() { return completedAt; }
-    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+    public void setPinCode(String pinCode) {
+        this.pinCode = pinCode;
+    }
+
+    public String getNearbyLandmark() {
+        return nearbyLandmark;
+    }
+
+    public void setNearbyLandmark(String nearbyLandmark) {
+        this.nearbyLandmark = nearbyLandmark;
+    }
+
+    public TechnicianType getCategory() {
+        return category;
+    }
+
+    public void setCategory(TechnicianType category) {
+        this.category = category;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getUrgency() {
+        return urgency;
+    }
+
+    public void setUrgency(String urgency) {
+        this.urgency = urgency;
+    }
+
+    public List<String> getPhotoUrls() {
+        return photoUrls;
+    }
+
+    public void setPhotoUrls(List<String> photoUrls) {
+        this.photoUrls = photoUrls;
+    }
+
+    public RequestStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(RequestStatus status) {
+        this.status = status;
+    }
+
+    public String getAssignedTechnicianId() {
+        return assignedTechnicianId;
+    }
+
+    public void setAssignedTechnicianId(String assignedTechnicianId) {
+        this.assignedTechnicianId = assignedTechnicianId;
+    }
+
+    public Integer getRating() {
+        return rating;
+    }
+
+    public void setRating(Integer rating) {
+        this.rating = rating;
+    }
+
+    public String getReview() {
+        return review;
+    }
+
+    public void setReview(String review) {
+        this.review = review;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getAcceptedAt() {
+        return acceptedAt;
+    }
+
+    public void setAcceptedAt(LocalDateTime acceptedAt) {
+        this.acceptedAt = acceptedAt;
+    }
+
+    public LocalDateTime getInProgressAt() {
+        return inProgressAt;
+    }
+
+    public void setInProgressAt(LocalDateTime inProgressAt) {
+        this.inProgressAt = inProgressAt;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+    }
 }

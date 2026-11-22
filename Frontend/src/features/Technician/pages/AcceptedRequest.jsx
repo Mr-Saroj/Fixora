@@ -4,6 +4,7 @@ import RequestCard from '../../../components/ui/RequestCard';
 import GradientButton from '../../../components/ui/GradientButton';
 import ErrorPage from '../../../components/common/ErrorPage';
 import AcceptedRequestSkeleton from '../Skelitons/AcceptedRequestSkeleton';
+import CompletionOtpModal from '../components/CompletionOtpModal';
 
 // ── Mini Stepper Sub-component ─────────────────────────
 const MiniStepper = ({ currentStep, status, steps }) => {
@@ -37,9 +38,17 @@ const MiniStepper = ({ currentStep, status, steps }) => {
 // ── Job Detail Modal Sub-component ─────────────────────
 const JobDetailModal = ({ hook }) => {
   const {
-    jobs, selectedJob, setSelectedJob, showCompleteConfirm, setShowCompleteConfirm,
-    updatingId, advanceJob, getCategoryColor, getCategoryIcon, getStatusConfig,
-    formatDate, steps
+    jobs,
+    selectedJob,
+    setSelectedJob,
+    updatingId,
+    advanceJob,
+    openCompletionModal,
+    getCategoryColor,
+    getCategoryIcon,
+    getStatusConfig,
+    formatDate,
+    steps
   } = hook;
 
   if (!selectedJob) return null;
@@ -52,7 +61,7 @@ const JobDetailModal = ({ hook }) => {
     <>
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] animate-[fadeIn_0.2s_ease]"
-        onClick={() => { setSelectedJob(null); setShowCompleteConfirm(null); }}
+        onClick={() => { setSelectedJob(null); }}
       />
       <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center sm:p-4 pointer-events-none">
         <div
@@ -107,8 +116,11 @@ const JobDetailModal = ({ hook }) => {
                   </div>
                   <GradientButton
                     onClick={() => {
-                      if (job.currentStep === 1) setShowCompleteConfirm(job.id);
-                      else advanceJob(job.id);
+                      if (job.currentStep === 1) {
+                        openCompletionModal(job.id);
+                      } else {
+                        advanceJob(job.id);
+                      }
                     }}
                     disabled={job.currentStep >= 2 || isUpdating}
                     size="small"
@@ -137,21 +149,6 @@ const JobDetailModal = ({ hook }) => {
                   })}
                 </div>
 
-                {showCompleteConfirm === job.id && (
-                  <div className="mt-3 sm:mt-4 p-3 sm:p-4 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2.5 sm:gap-3">
-                    <span className="material-symbols-outlined text-[18px] sm:text-[20px] text-amber-600 mt-0.5 shrink-0">warning_amber</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs sm:text-sm font-bold text-amber-800">Confirm job completion?</p>
-                      <p className="text-[11px] sm:text-xs text-amber-600 mt-0.5">This will mark the job as completed for the customer.</p>
-                      <div className="flex gap-2 mt-2.5 sm:mt-3">
-                        <button onClick={() => setShowCompleteConfirm(null)} className="px-3 py-1.5 text-[11px] sm:text-xs font-semibold rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-100 transition-all">Cancel</button>
-                        <button onClick={() => advanceJob(job.id)} disabled={isUpdating} className="px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold rounded-lg bg-emerald-500 text-white shadow-sm hover:bg-emerald-600 disabled:opacity-50 transition-all">
-                          {isUpdating ? 'Updating…' : 'Yes, Complete'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 
@@ -241,15 +238,41 @@ const AcceptedRequest = () => {
   const hook = useTechnicianJobs();
 
   const {
-    loading, loadingMore, error, filteredJobs, counts, fetchJobs,
-    activeFilter, setActiveFilter, searchQuery, setSearchQuery,
-    steps, filters, getCategoryColor, getCategoryIcon, getStatusConfig,
-    formatDate, updatingId, advanceJob, setSelectedJob,
-    hasMore, sentinelRef,
+    loading,
+    loadingMore,
+    error,
+    filteredJobs,
+    counts,
+    fetchJobs,
+    activeFilter,
+    setActiveFilter,
+    searchQuery,
+    setSearchQuery,
+    steps,
+    filters,
+    getCategoryColor,
+    getCategoryIcon,
+    getStatusConfig,
+    formatDate,
+    updatingId,
+    advanceJob,
+    openCompletionModal,
+    hasMore,
+    sentinelRef,
+
+    completionJobId,
+    otpSent,
+    otpSending,
+    otpVerifying,
+    completionError,
+    closeCompletionModal,
+    sendCompletionOtp,
+    verifyCompletionOtp,
+    jobs,
   } = hook;
 
   // ── Loading ────────────────────────────────────────────────
-  if (loading) return <AcceptedRequestSkeleton/>;
+  if (loading) return <AcceptedRequestSkeleton />;
   // ── Error ──────────────────────────────────────────────────
   if (error) return <ErrorPage message={error} onRetry={fetchJobs} />;
 
@@ -257,6 +280,16 @@ const AcceptedRequest = () => {
   return (
     <div className="space-y-4 sm:space-y-5">
       <JobDetailModal hook={hook} />
+      <CompletionOtpModal
+        job={jobs.find((j) => j.id === completionJobId)}
+        onClose={closeCompletionModal}
+        onSendOtp={sendCompletionOtp}
+        onVerifyOtp={verifyCompletionOtp}
+        sending={otpSending}
+        verifying={otpVerifying}
+        otpSent={otpSent}
+        error={completionError}
+      />
 
       {/* ═══════════ UNIFIED PAGE HEADER ═══════════ */}
       <div className="flex items-center justify-between gap-3">
@@ -433,7 +466,13 @@ const AcceptedRequest = () => {
 
                     {job.status !== 'completed' ? (
                       <GradientButton
-                        onClick={() => advanceJob(job.id)}
+                        onClick={() => {
+                          if (job.currentStep === 1) {
+                            openCompletionModal(job.id);
+                          } else {
+                            advanceJob(job.id);
+                          }
+                        }}
                         disabled={isUpdating}
                         size="small"
                         className="flex-1 !py-2.5 !text-xs !rounded-lg !font-bold !shadow-sm active:!shadow-md hover:!translate-y-0"
@@ -472,7 +511,13 @@ const AcceptedRequest = () => {
                     </button>
                     {job.status !== 'completed' && (
                       <GradientButton
-                        onClick={() => advanceJob(job.id)}
+                        onClick={() => {
+                          if (job.currentStep === 1) {
+                            openCompletionModal(job.id);
+                          } else {
+                            advanceJob(job.id);
+                          }
+                        }}
                         disabled={isUpdating}
                         size="small"
                         className="flex-1 lg:flex-none !px-3 !py-2.5 !text-xs !rounded-xl !font-bold !shadow-sm hover:!shadow-md hover:!-translate-y-0.5"

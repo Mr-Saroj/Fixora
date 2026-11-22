@@ -41,7 +41,6 @@ const Request = () => {
       setFormData={setFormData}
       uploadedPhotos={uploadedPhotos}
       locationStatus={locationStatus}
-      coordinates={coordinates}
       fileInputRef={fileInputRef}
       fetchCurrentLocation={fetchCurrentLocation}
       handlePhotoUpload={handlePhotoUpload}

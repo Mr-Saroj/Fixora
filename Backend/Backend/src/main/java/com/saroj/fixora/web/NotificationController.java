@@ -1,78 +1,34 @@
+
 package com.saroj.fixora.web;
 
-import com.saroj.fixora.response.ApiResponse;
-import com.saroj.fixora.service.NotificationService;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.saroj.fixora.model.Notification;
+import com.saroj.fixora.service.NotificationService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/notifications")
+@RequiredArgsConstructor
 public class NotificationController {
 
-    @Autowired
-    private NotificationService notificationService;
+    private final NotificationService notificationService;
 
-    // GET all notifications
     @GetMapping
-    public ResponseEntity<ApiResponse<?>> getMyNotifications(
+    public ResponseEntity<List<Notification>> getMyNotifications(
             Authentication authentication) {
-        String email = authentication.getName();
-        return ResponseEntity.ok(
-            notificationService.getMyNotifications(email)
-        );
-    }
 
-    // GET unread count (for notification bell badge)
-    @GetMapping("/unread-count")
-    public ResponseEntity<ApiResponse<?>> getUnreadCount(
-            Authentication authentication) {
-        String email = authentication.getName();
-        return ResponseEntity.ok(
-            notificationService.getUnreadCount(email)
-        );
-    }
+        String technicianEmail = authentication.getName();
 
-    // PATCH mark one as read
-    @PatchMapping("/{id}/read")
-    public ResponseEntity<ApiResponse<?>> markAsRead(
-            @PathVariable String id,
-            Authentication authentication) {
-        String email = authentication.getName();
         return ResponseEntity.ok(
-            notificationService.markAsRead(id, email)
-        );
-    }
-
-    // PATCH mark all as read
-    @PatchMapping("/read-all")
-    public ResponseEntity<ApiResponse<?>> markAllAsRead(
-            Authentication authentication) {
-        String email = authentication.getName();
-        return ResponseEntity.ok(
-            notificationService.markAllAsRead(email)
-        );
-    }
-
-    // DELETE one notification
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<?>> deleteNotification(
-            @PathVariable String id,
-            Authentication authentication) {
-        String email = authentication.getName();
-        return ResponseEntity.ok(
-            notificationService.deleteNotification(id, email)
-        );
-    }
-
-    // DELETE all notifications
-    @DeleteMapping("/clear-all")
-    public ResponseEntity<ApiResponse<?>> clearAll(
-            Authentication authentication) {
-        String email = authentication.getName();
-        return ResponseEntity.ok(
-            notificationService.clearAll(email)
+                notificationService.getMyNotifications(technicianEmail)
         );
     }
 }

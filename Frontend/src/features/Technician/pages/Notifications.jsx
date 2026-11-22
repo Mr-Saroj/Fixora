@@ -1,17 +1,16 @@
+
 import React from 'react';
 import useNotifications from '../hooks/useNotifications';
 import GradientButton from '../../../components/ui/GradientButton';
 import {
-  NOTIFICATION_TYPES,
   FILTER_TABS,
   formatTime,
   getNotificationType,
   getTypeStyle,
 } from '../utils/notificationUtils';
-import PageLoader from '../../../components/common/PageLoader';
 import NotificationsSkeleton from '../Skelitons/NotificationsSkeleton';
 
-// ── Main Component ────────────────────────────────────────────────────
+// ── Main Component ───────────────────────────────────────────────────
 const Notifications = () => {
   const {
     loading,
@@ -31,9 +30,30 @@ const Notifications = () => {
     clearAll,
   } = useNotifications();
 
+  // ── Open notification and mark as seen ─────────────────────────────
+  const handleNotificationClick = (notification) => {
+    const isSelected = selectedNotification?.id === notification.id;
+
+    if (isSelected) {
+      setSelectedNotification(null);
+      return;
+    }
+
+    setSelectedNotification(notification);
+
+    // Announcements do not use personal read state.
+    if (
+      notification.type !== 'ANNOUNCEMENT' &&
+      !notification.read
+    ) {
+      markAsRead(notification.id);
+    }
+  };
+
   // ── Detail Panel ──────────────────────────────────────────────────
   const DetailPanel = () => {
     if (!selectedNotification) return null;
+
     const n = selectedNotification;
     const type = getNotificationType(n);
     const style = getTypeStyle(type);
@@ -48,11 +68,14 @@ const Notifications = () => {
 
         {/* Panel */}
         <div
-          className="fixed inset-x-0 bottom-0 z-50 lg:static lg:z-auto
-          bg-white lg:bg-slate-50/50 rounded-t-2xl lg:rounded-2xl
-          border border-slate-100 shadow-2xl lg:shadow-sm
-          max-h-[80vh] lg:max-h-none
-          animate-[slideUp_0.3s_ease-out] lg:animate-none"
+          className="
+            fixed inset-x-0 bottom-0 z-50 lg:static lg:z-auto
+            bg-white lg:bg-slate-50/50 rounded-t-2xl lg:rounded-2xl
+            border border-slate-100 shadow-2xl lg:shadow-sm
+            max-h-[80vh] lg:max-h-none
+            overflow-y-auto
+            animate-[slideUp_0.3s_ease-out] lg:animate-none
+          "
         >
           {/* Mobile drag handle */}
           <div className="lg:hidden flex justify-center pt-3 pb-1">
@@ -69,18 +92,22 @@ const Notifications = () => {
                   {style.icon}
                 </span>
               </div>
+
               <div className="min-w-0">
                 <h3 className="font-bold text-slate-800 text-sm sm:text-base truncate">
                   {n.title}
                 </h3>
+
                 <p className="text-xs text-slate-400 mt-0.5">
                   {formatTime(n.createdAt)}
                 </p>
               </div>
             </div>
+
             <button
               onClick={() => setSelectedNotification(null)}
               className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
+              aria-label="Close notification"
             >
               <span className="material-symbols-outlined text-[20px]">
                 close
@@ -94,31 +121,37 @@ const Notifications = () => {
               {n.message}
             </p>
 
+            {/* Category */}
             {n.category && (
               <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
                 <span className="material-symbols-outlined text-[16px]">
                   category
                 </span>
-                Category:{' '}
+
+                Category:
+
                 <span className="font-semibold text-slate-700">
                   {n.category}
                 </span>
               </div>
             )}
 
-            {n.location && (
+            {/* City - backend field is city, not location */}
+            {n.city && (
               <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
                 <span className="material-symbols-outlined text-[16px]">
                   location_on
                 </span>
-                Location:{' '}
+
+                City:
+
                 <span className="font-semibold text-slate-700">
-                  {n.location}
+                  {n.city}
                 </span>
               </div>
             )}
 
-            {/* Actions */}
+            {/* Actions for personal notifications only */}
             {n.type !== 'ANNOUNCEMENT' && (
               <div className="flex flex-wrap gap-2 pt-2">
                 {n.read ? (
@@ -129,6 +162,7 @@ const Notifications = () => {
                     <span className="material-symbols-outlined text-[16px]">
                       mark_email_unread
                     </span>
+
                     Mark as Unread
                   </button>
                 ) : (
@@ -140,18 +174,23 @@ const Notifications = () => {
                     <span className="material-symbols-outlined text-[16px]">
                       done
                     </span>
+
                     Mark as Read
                   </GradientButton>
                 )}
 
                 <button
-                  onClick={() => deleteNotification(n.id)}
+                  onClick={() => {
+                    deleteNotification(n.id);
+                    setSelectedNotification(null);
+                  }}
                   className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-500 bg-red-50 hover:bg-red-100 border border-red-100 rounded-lg transition-all ml-auto"
                 >
                   <span className="material-symbols-outlined text-[16px]">
                     delete
                   </span>
-                  Delete
+
+                  Hide Notification
                 </button>
               </div>
             )}
@@ -163,7 +202,7 @@ const Notifications = () => {
 
   // ── Loading State ─────────────────────────────────────────────────
   if (loading) {
-    return (<NotificationsSkeleton/>);
+    return <NotificationsSkeleton />;
   }
 
   // ── Error State ───────────────────────────────────────────────────
@@ -174,7 +213,11 @@ const Notifications = () => {
           <span className="material-symbols-outlined text-[40px] text-red-300">
             error
           </span>
-          <p className="text-sm font-semibold text-slate-600">{error}</p>
+
+          <p className="text-sm font-semibold text-slate-600">
+            {error}
+          </p>
+
           <GradientButton
             onClick={fetchNotifications}
             size="small"
@@ -190,12 +233,14 @@ const Notifications = () => {
   // ── Main Render ───────────────────────────────────────────────────
   return (
     <div className="space-y-4 sm:space-y-6">
+
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-800 tracking-tight">
             Notifications
           </h1>
+
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
             {unreadCount > 0
               ? `You have ${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
@@ -204,6 +249,8 @@ const Notifications = () => {
         </div>
 
         <div className="flex items-center gap-2">
+
+          {/* Mark All as Read */}
           {unreadCount > 0 && (
             <button
               onClick={markAllAsRead}
@@ -212,17 +259,26 @@ const Notifications = () => {
               <span className="material-symbols-outlined text-[16px]">
                 done_all
               </span>
+
               Mark All as Read
             </button>
           )}
-          {notifications.length > 0 && (
+
+          {/* Clear personal notification history */}
+          {notifications.some(
+            (notification) => notification.type !== 'ANNOUNCEMENT'
+          ) && (
             <button
-              onClick={clearAll}
+              onClick={() => {
+                clearAll();
+                setSelectedNotification(null);
+              }}
               className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] sm:text-xs font-bold text-red-500 bg-red-50 hover:bg-red-100 border border-red-100 rounded-lg transition-all"
             >
               <span className="material-symbols-outlined text-[16px]">
                 delete_sweep
               </span>
+
               Clear All
             </button>
           )}
@@ -238,6 +294,7 @@ const Notifications = () => {
               : tab.key === 'unread'
                 ? unreadCount
                 : notifications.length - unreadCount;
+
           const isActive = activeFilter === tab.key;
 
           if (isActive) {
@@ -249,6 +306,7 @@ const Notifications = () => {
                 className="!px-3 sm:!px-4 !py-1.5 sm:!py-2 !text-xs sm:!text-sm !rounded-lg !shadow-sm !font-semibold hover:!translate-y-0"
               >
                 {tab.label}
+
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white/20">
                   {count}
                 </span>
@@ -263,6 +321,7 @@ const Notifications = () => {
               className="flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50"
             >
               {tab.label}
+
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
                 {count}
               </span>
@@ -273,6 +332,7 @@ const Notifications = () => {
 
       {/* Content */}
       <div className="flex gap-4 sm:gap-6">
+
         {/* Notification List */}
         <div className="flex-1 min-w-0">
           {filteredNotifications.length === 0 ? (
@@ -284,6 +344,7 @@ const Notifications = () => {
                     : 'notifications_off'}
                 </span>
               </div>
+
               <p className="font-bold text-slate-600 text-sm sm:text-base">
                 {activeFilter === 'unread'
                   ? 'No unread notifications'
@@ -291,6 +352,7 @@ const Notifications = () => {
                     ? 'No read notifications'
                     : 'No notifications yet'}
               </p>
+
               <p className="text-xs text-slate-400 mt-1">
                 {activeFilter === 'unread'
                   ? "You're all caught up!"
@@ -302,6 +364,7 @@ const Notifications = () => {
               {filteredNotifications.map((notification) => {
                 const type = getNotificationType(notification);
                 const style = getTypeStyle(type);
+
                 const isSelected =
                   selectedNotification?.id === notification.id;
 
@@ -309,19 +372,22 @@ const Notifications = () => {
                   <div
                     key={notification.id}
                     onClick={() =>
-                      setSelectedNotification(isSelected ? null : notification)
+                      handleNotificationClick(notification)
                     }
                     className={`
                       group relative flex items-start gap-3 sm:gap-4 p-3 sm:p-4
                       rounded-xl sm:rounded-2xl border cursor-pointer
                       transition-all duration-200
-                      ${isSelected
-                        ? 'bg-[#004ac6]/[0.03] border-[#004ac6]/20 shadow-sm'
-                        : notification.read
-                          ? 'bg-white border-slate-100/80 hover:border-slate-200 hover:shadow-sm'
-                          : 'bg-white border-blue-100/60 hover:border-blue-200/80 hover:shadow-sm'}
+                      ${
+                        isSelected
+                          ? 'bg-[#004ac6]/[0.03] border-[#004ac6]/20 shadow-sm'
+                          : notification.read
+                            ? 'bg-white border-slate-100/80 hover:border-slate-200 hover:shadow-sm'
+                            : 'bg-white border-blue-100/60 hover:border-blue-200/80 hover:shadow-sm'
+                      }
                     `}
                   >
+
                     {/* Unread dot */}
                     {!notification.read && (
                       <div className="absolute top-4 left-1.5 w-2 h-2 rounded-full bg-[#004ac6] shadow-sm" />
@@ -340,20 +406,24 @@ const Notifications = () => {
                     <div className="flex-1 min-w-0 ml-2 sm:ml-0">
                       <div className="flex items-start justify-between gap-2">
                         <h4
-                          className={`text-[13px] sm:text-sm leading-snug line-clamp-1 ${notification.read
-                            ? 'font-medium text-slate-600'
-                            : 'font-bold text-slate-800'
-                            }`}
+                          className={`text-[13px] sm:text-sm leading-snug line-clamp-1 ${
+                            notification.read
+                              ? 'font-medium text-slate-600'
+                              : 'font-bold text-slate-800'
+                          }`}
                         >
                           {notification.title}
                         </h4>
+
                         <span className="shrink-0 text-[10px] sm:text-xs text-slate-400 whitespace-nowrap mt-0.5">
                           {formatTime(notification.createdAt)}
                         </span>
                       </div>
+
                       <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
                         {notification.message}
                       </p>
+
                       {notification.category && (
                         <span className="inline-block mt-1.5 text-[10px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-100">
                           {notification.category}
@@ -361,48 +431,59 @@ const Notifications = () => {
                       )}
                     </div>
 
-                    {/* Hover actions */}
-                    <div className="hidden sm:flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                      {notification.read ? (
+                    {/* Hover actions - personal notifications only */}
+                    {notification.type !== 'ANNOUNCEMENT' && (
+                      <div className="hidden sm:flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+
+                        {notification.read ? (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markAsUnread(notification.id);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                            title="Mark as unread"
+                            aria-label="Mark as unread"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              mark_email_unread
+                            </span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markAsRead(notification.id);
+                            }}
+                            className="p-1.5 rounded-lg text-[#004ac6] hover:bg-[#004ac6]/5 transition-all"
+                            title="Mark as read"
+                            aria-label="Mark as read"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">
+                              done
+                            </span>
+                          </button>
+                        )}
+
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            markAsUnread(notification.id);
+                            deleteNotification(notification.id);
+
+                            if (selectedNotification?.id === notification.id) {
+                              setSelectedNotification(null);
+                            }
                           }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
-                          title="Mark as unread"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
+                          title="Hide notification"
+                          aria-label="Hide notification"
                         >
                           <span className="material-symbols-outlined text-[16px]">
-                            mark_email_unread
+                            delete
                           </span>
                         </button>
-                      ) : (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            markAsRead(notification.id);
-                          }}
-                          className="p-1.5 rounded-lg text-[#004ac6] hover:bg-[#004ac6]/5 transition-all"
-                          title="Mark as read"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">
-                            done
-                          </span>
-                        </button>
-                      )}
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteNotification(notification.id);
-                        }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-all"
-                        title="Delete"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">
-                          delete
-                        </span>
-                      </button>
-                    </div>
+                      </div>
+                    )}
 
                     {/* Mobile chevron */}
                     <span className="sm:hidden material-symbols-outlined text-[18px] text-slate-300 mt-1 shrink-0">
@@ -430,8 +511,14 @@ const Notifications = () => {
 
       <style>{`
         @keyframes slideUp {
-          from { transform: translateY(100%); opacity: 0; }
-          to   { transform: translateY(0);    opacity: 1; }
+          from {
+            transform: translateY(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
         }
       `}</style>
     </div>

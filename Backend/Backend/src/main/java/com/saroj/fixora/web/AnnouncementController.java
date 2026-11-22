@@ -2,7 +2,8 @@ package com.saroj.fixora.web;
 
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.AnnouncementService;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,10 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/announcements")
+@RequiredArgsConstructor
 public class AnnouncementController {
 
-    @Autowired
-    private AnnouncementService announcementService;
+
+    private final AnnouncementService announcementService;
 
     // GET all announcements relevant to the logged-in user
     @GetMapping

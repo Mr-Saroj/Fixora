@@ -10,28 +10,24 @@ import com.saroj.fixora.repository.TechnicianProfileRepository;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.PaymentService;
 
+import lombok.RequiredArgsConstructor;
+
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/payment")
+@RequiredArgsConstructor
 public class PaymentController {
 
-    @Autowired
-    private PaymentService paymentService;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private TechnicianProfileRepository technicianProfileRepository;
+    private final  PaymentService paymentService;
+    private final  UserRepository userRepository;
+    private final TechnicianProfileRepository technicianProfileRepository;
 
     @PostMapping("/create-order")
     public ResponseEntity<ApiResponse<?>> createOrder(

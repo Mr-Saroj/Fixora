@@ -6,20 +6,18 @@ import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.AdminService;
 import com.saroj.fixora.service.AnnouncementService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin")
+@RequiredArgsConstructor
 public class AdminController {
 
-    @Autowired
-    private AdminService adminService;
-
-    @Autowired
-    private AnnouncementService announcementService;
+    private final  AdminService adminService;
+    private final AnnouncementService announcementService;
 
     // GET /api/admin/technicians
     @GetMapping("/technicians")

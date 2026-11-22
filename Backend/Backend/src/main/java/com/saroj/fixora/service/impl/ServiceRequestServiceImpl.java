@@ -18,45 +18,45 @@ import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.ServiceRequestService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import com.saroj.fixora.model.TechnicianProfile;
-import com.saroj.fixora.model.enums.Role;
-
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.saroj.fixora.service.EmailService;
+import java.security.SecureRandom;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.domain.Sort;
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class ServiceRequestServiceImpl implements ServiceRequestService {
 
     private static final Logger log = LoggerFactory.getLogger(ServiceRequestServiceImpl.class);
 
-    @Autowired
-    private ServiceRequestRepository requestRepository;
+    private final ServiceRequestRepository requestRepository;
+    private final UserRepository userRepository;
+    private final TechnicianProfileRepository technicianProfileRepository;
+    private final RedisTemplate<String, String> redisTemplate;
+    private final KafkaTemplate<String, RequestEvent> kafkaTemplate;
+    private final MongoTemplate mongoTemplate;
+    private final EmailService emailService;
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private TechnicianProfileRepository technicianProfileRepository;
-
-    @Autowired
-    private RedisTemplate<String, String> redisTemplate;
-
-    @Autowired
-    private KafkaTemplate<String, RequestEvent> kafkaTemplate;
+    // Secure OTP generation
+    private final SecureRandom secureRandom = new SecureRandom();
 
     private static final String TOPIC = "request-events";
 
@@ -69,40 +69,73 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     // ─────────────────────────────────────────────────────────────────────
     // CUSTOMER CREATES REQUEST
     // ─────────────────────────────────────────────────────────────────────
+
     @Override
     public ApiResponse<?> createRequest(ServiceRequestDTO dto, String customerEmail) {
+
         User customer = userRepository.findByEmail(customerEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
 
         ServiceRequest request = new ServiceRequest();
+
         request.setCustomerId(customer.getId());
         request.setFullName(dto.getFullName());
         request.setMobileNumber(dto.getMobileNumber());
+
+        // Customer location
         request.setLocation(dto.getLocation());
-        request.setLatitude(dto.getLatitude());
-        request.setLongitude(dto.getLongitude());
-        request.setCategory(TechnicianType.valueOf(dto.getCategory().toUpperCase()));
+        request.setState(dto.getState());
+        request.setDistrict(dto.getDistrict());
+        request.setCity(dto.getCity());
+        request.setPinCode(dto.getPinCode());
+        request.setNearbyLandmark(dto.getNearbyLandmark());
+
+        request.setCategory(
+                TechnicianType.valueOf(dto.getCategory().toUpperCase()));
+
         request.setDescription(dto.getDescription());
         request.setUrgency(dto.getUrgency());
         request.setPhotoUrls(dto.getPhotoUrls());
+
         request.setStatus(RequestStatus.PENDING);
         request.setCreatedAt(LocalDateTime.now());
 
+        // Save request in MongoDB
         ServiceRequest saved = requestRepository.save(request);
 
-        // ✅ Kafka failure never kills the API
+        // Publish Kafka event
+        // Debug before Kafka publishing
+        log.info("Request ID: {}", saved.getId());
+        log.info("Request City: {}", saved.getCity());
+        log.info("Request Location: {}", saved.getLocation());
+
+        // Publish Kafka event
         try {
             kafkaTemplate.send(TOPIC, new RequestEvent(
                     "REQUEST_CREATED",
                     saved.getId(),
                     saved.getCategory().name(),
                     saved.getLocation(),
-                    null));
+                    saved.getCity())).whenComplete((result, exception) -> {
+
+                        if (exception != null) {
+                            log.warn("Kafka send failed for request {}: {}",
+                                    saved.getId(), exception.getMessage());
+                        } else {
+                            log.info("Kafka event published successfully for request: {}",
+                                    saved.getId());
+                        }
+                    });
+
         } catch (Exception e) {
-            log.warn("Kafka send failed (request still saved): {}", e.getMessage());
+            log.warn("Kafka send failed (request still saved): {}",
+                    e.getMessage());
         }
 
-        return new ApiResponse<>(true, "Service request created successfully!", saved.getId());
+        return new ApiResponse<>(
+                true,
+                "Service request created successfully!",
+                saved.getId());
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -120,29 +153,49 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Technician profile not found"));
 
         if (profile.getTechnicianType() == null) {
-            throw new ResourceNotFoundException("Technician type not configured");
+            throw new ResourceNotFoundException(
+                    "Technician type not configured");
         }
 
-        List<ServiceRequest> items;
+        if (profile.getCity() == null || profile.getCity().isBlank()) {
+            throw new ResourceNotFoundException(
+                    "Technician city not configured");
+        }
 
-        Pageable pageable = PageRequest.of(0, size + 1);
+        String city = profile.getCity().trim();
 
-        Page<ServiceRequest> page = requestRepository
-                .findByCategoryAndStatusOrderByCreatedAtDesc(
-                        profile.getTechnicianType(),
-                        RequestStatus.PENDING,
-                        pageable);
+        List<AggregationOperation> pipeline = new ArrayList<>();
 
-        items = page.getContent();
+        // 1. Match technician category, city and pending status
+        Criteria criteria = Criteria.where("category")
+                .is(profile.getTechnicianType())
+                .and("city").is(city)
+                .and("status").is(RequestStatus.PENDING);
 
+        // 2. Apply cursor if available
         if (cursor != null && !cursor.isBlank()) {
             LocalDateTime cursorTime = LocalDateTime.parse(cursor);
 
-            items = items.stream()
-                    .filter(r -> r.getCreatedAt().isBefore(cursorTime))
-                    .limit(size + 1)
-                    .toList();
+            criteria = criteria.and("createdAt").lt(cursorTime);
         }
+
+        pipeline.add(Aggregation.match(criteria));
+
+        // 3. Sort newest requests first
+        pipeline.add(Aggregation.sort(
+                Sort.by(Sort.Direction.DESC, "createdAt")));
+
+        // 4. Fetch one extra record to check hasMore
+        pipeline.add(Aggregation.limit(size + 1));
+
+        Aggregation aggregation = Aggregation.newAggregation(pipeline);
+
+        List<ServiceRequest> items = mongoTemplate
+                .aggregate(
+                        aggregation,
+                        "service_requests",
+                        ServiceRequest.class)
+                .getMappedResults();
 
         boolean hasMore = items.size() > size;
 
@@ -151,7 +204,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                 : items;
 
         String nextCursor = (hasMore && !pageItems.isEmpty())
-                ? pageItems.get(pageItems.size() - 1).getCreatedAt().toString()
+                ? pageItems.get(pageItems.size() - 1)
+                        .getCreatedAt()
+                        .toString()
                 : null;
 
         Map<String, Object> result = new HashMap<>();
@@ -160,7 +215,10 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         result.put("nextCursor", nextCursor);
         result.put("hasMore", hasMore);
 
-        return new ApiResponse<>(true, "Requests fetched successfully!", result);
+        return new ApiResponse<>(
+                true,
+                "Requests fetched successfully!",
+                result);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -253,39 +311,25 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                         "This request has already been accepted by another technician.",
                         null);
             }
-
-            // Check customer location
-            String customerLocation = request.getLocation() != null
-                    ? request.getLocation().toLowerCase()
+            // Check customer and technician city
+            String customerCity = request.getCity() != null
+                    ? request.getCity().trim()
                     : "";
 
-            String techCity = profile.getCity() != null
-                    ? profile.getCity().toLowerCase()
+            String technicianCity = profile.getCity() != null
+                    ? profile.getCity().trim()
                     : "";
 
-            String techDistrict = profile.getDistrict() != null
-                    ? profile.getDistrict().toLowerCase()
-                    : "";
-
-            String techState = profile.getState() != null
-                    ? profile.getState().toLowerCase()
-                    : "";
-
-            String techPin = profile.getPinCode() != null
-                    ? profile.getPinCode().toLowerCase()
-                    : "";
-
-            boolean locationMatch = (!techCity.isEmpty() && customerLocation.contains(techCity))
-                    || (!techDistrict.isEmpty() && customerLocation.contains(techDistrict))
-                    || (!techState.isEmpty() && customerLocation.contains(techState))
-                    || (!techPin.isEmpty() && customerLocation.contains(techPin));
+            boolean locationMatch = !customerCity.isEmpty()
+                    && !technicianCity.isEmpty()
+                    && customerCity.equalsIgnoreCase(technicianCity);
 
             if (!locationMatch) {
                 return new ApiResponse<>(
                         false,
-                        "Your service area (" + profile.getCity() + ", "
-                                + profile.getDistrict()
-                                + ") does not match the customer's location.",
+                        "Your service area (" + technicianCity
+                                + ") does not match the customer's city ("
+                                + customerCity + ").",
                         null);
             }
 
@@ -468,44 +512,206 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         }
 
         RequestStatus newStatus;
+
         try {
             newStatus = RequestStatus.valueOf(dto.getStatus().toUpperCase());
         } catch (IllegalArgumentException e) {
             return new ApiResponse<>(false, "Invalid status value: " + dto.getStatus(), null);
         }
 
+        // COMPLETED must happen only through OTP verification
+        if (newStatus == RequestStatus.COMPLETED) {
+            return new ApiResponse<>(
+                    false,
+                    "Please verify customer OTP to complete this job",
+                    null);
+        }
+
         RequestStatus currentStatus = request.getStatus();
         RequestStatus expectedNext = ALLOWED_NEXT.get(currentStatus);
 
         if (expectedNext == null || !expectedNext.equals(newStatus)) {
-            return new ApiResponse<>(false,
-                    "Invalid status transition: " + currentStatus + " -> " + newStatus, null);
+            return new ApiResponse<>(
+                    false,
+                    "Invalid status transition: " + currentStatus + " -> " + newStatus,
+                    null);
         }
 
         request.setStatus(newStatus);
 
         if (newStatus == RequestStatus.IN_PROGRESS) {
             request.setInProgressAt(LocalDateTime.now());
-
-        } else if (newStatus == RequestStatus.COMPLETED) {
-            request.setCompletedAt(LocalDateTime.now());
         }
 
         requestRepository.save(request);
 
-        // Release technician when job is completed
-        if (newStatus == RequestStatus.COMPLETED) {
+        return new ApiResponse<>(
+                true,
+                "Job status updated to " + newStatus,
+                null);
+    }
 
-            TechnicianProfile profile = technicianProfileRepository
-                    .findByUserId(technician.getId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Technician profile not found"));
+    @Override
+    public ApiResponse<?> sendCompletionOtp(
+            String requestId,
+            String technicianEmail) {
 
-            profile.setBusy(false);
-            technicianProfileRepository.save(profile);
+        User technician = userRepository.findByEmail(technicianEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Technician not found"));
+
+        ServiceRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found"));
+
+        // Verify technician assignment
+        if (request.getAssignedTechnicianId() == null
+                || !request.getAssignedTechnicianId().equals(technician.getId())) {
+
+            return new ApiResponse<>(false, "This job is not assigned to you", null);
         }
 
-        return new ApiResponse<>(true, "Job status updated to " + newStatus, null);
+        // Only IN_PROGRESS jobs can request completion OTP
+        if (request.getStatus() != RequestStatus.IN_PROGRESS) {
+            return new ApiResponse<>(
+                    false,
+                    "Only IN_PROGRESS jobs can request completion OTP",
+                    null);
+        }
+
+        // Find customer
+        User customer = userRepository.findById(request.getCustomerId())
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
+
+        if (customer.getEmail() == null || customer.getEmail().isBlank()) {
+            return new ApiResponse<>(false, "Customer email not found", null);
+        }
+
+        // Generate six-digit OTP
+        // Generate six-digit OTP
+        String otp = String.format(
+                "%06d",
+                secureRandom.nextInt(1_000_000));
+
+        String redisKey = "completion:otp:" + requestId;
+
+        // ADD THESE TWO LOGS HERE
+        log.info("Redis URL configured: {}",
+                System.getenv("REDIS_URL") != null);
+
+        log.info("Redis URL uses TLS: {}",
+                System.getenv("REDIS_URL") != null
+                        && System.getenv("REDIS_URL").startsWith("rediss://"));
+
+        // Store OTP in Redis
+        try {
+            redisTemplate.opsForValue()
+                    .set(redisKey, otp, Duration.ofMinutes(5));
+
+            log.info("Completion OTP successfully stored in Redis for request: {}", requestId);
+
+        } catch (Exception ex) {
+
+            log.error("Redis OTP storage failed for request: {}", requestId, ex);
+
+            throw ex;
+        }
+
+        // Send OTP to customer email
+        try {
+            emailService.sendCompletionOtp(customer.getEmail(), otp);
+
+        } catch (Exception ex) {
+
+            log.error("Completion OTP email sending failed for request: {}", requestId, ex);
+
+            // Remove OTP if email sending fails
+            try {
+                redisTemplate.delete(redisKey);
+            } catch (Exception redisEx) {
+                log.error("Failed to delete OTP from Redis for request: {}", requestId, redisEx);
+            }
+
+            return new ApiResponse<>(
+                    false,
+                    "Unable to send completion OTP. Please try again.",
+                    null);
+        }
+
+        return new ApiResponse<>(
+                true,
+                "Completion OTP sent successfully to customer email",
+                null);
+    }
+
+    @Override
+    public ApiResponse<?> verifyCompletionOtp(
+            String requestId,
+            String technicianEmail,
+            String otp) {
+
+        User technician = userRepository.findByEmail(technicianEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Technician not found"));
+
+        ServiceRequest request = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Request not found"));
+
+        // Verify technician assignment
+        if (request.getAssignedTechnicianId() == null
+                || !request.getAssignedTechnicianId().equals(technician.getId())) {
+
+            return new ApiResponse<>(false, "This job is not assigned to you", null);
+        }
+
+        // Verify job status
+        if (request.getStatus() != RequestStatus.IN_PROGRESS) {
+            return new ApiResponse<>(
+                    false,
+                    "Only IN_PROGRESS jobs can be completed",
+                    null);
+        }
+
+        // Validate OTP format
+        if (otp == null || !otp.matches("\\d{6}")) {
+            return new ApiResponse<>(false, "Please enter a valid six-digit OTP", null);
+        }
+
+        String redisKey = "completion:otp:" + requestId;
+
+        String storedOtp = redisTemplate.opsForValue().get(redisKey);
+
+        if (storedOtp == null) {
+            return new ApiResponse<>(
+                    false,
+                    "OTP expired or not found. Please request a new OTP",
+                    null);
+        }
+
+        if (!storedOtp.equals(otp)) {
+            return new ApiResponse<>(false, "Incorrect OTP", null);
+        }
+
+        // Find technician profile before updating the request
+        TechnicianProfile profile = technicianProfileRepository
+                .findByUserId(technician.getId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Technician profile not found"));
+
+        // OTP verified: complete job
+        request.setStatus(RequestStatus.COMPLETED);
+        request.setCompletedAt(LocalDateTime.now());
+
+        requestRepository.save(request);
+
+        // Release technician
+        profile.setBusy(false);
+        technicianProfileRepository.save(profile);
+
+        // Delete OTP after successful completion
+        redisTemplate.delete(redisKey);
+
+        return new ApiResponse<>(
+                true,
+                "Customer OTP verified. Job completed successfully",
+                null);
     }
 
     // ─────────────────────────────────────────────────────────────────────

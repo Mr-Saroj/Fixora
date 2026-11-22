@@ -1,8 +1,6 @@
 package com.saroj.fixora.service.impl;
 
 import java.util.Random;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,28 +23,21 @@ import com.saroj.fixora.security.JwtUtil;
 import com.saroj.fixora.security.OtpStore;
 import com.saroj.fixora.service.AuthService;
 import com.saroj.fixora.service.EmailService;
+
+import lombok.RequiredArgsConstructor;
+
 import com.saroj.fixora.model.TechnicianProfile;
 
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-        @Autowired
-        private UserRepository userRepository;
-
-        @Autowired
-        private PasswordEncoder passwordEncoder;
-
-        @Autowired
-        private OtpStore otpStore;
-
-        @Autowired
-        private EmailService emailService;
-
-        @Autowired
-        private JwtUtil jwtUtil;
-
-        @Autowired
-        private TechnicianProfileRepository technicianProfileRepository;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
+        private final OtpStore otpStore;
+        private final EmailService emailService;
+        private final JwtUtil jwtUtil;
+        private final TechnicianProfileRepository technicianProfileRepository;
 
         @Override
         public ApiResponse<?> registerUser(RegisterRequest request) {

@@ -8,16 +8,14 @@ import com.saroj.fixora.dto.TechnicianProfileRequest;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.TechnicianProfileService;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/api/technician/profile")
+@RequiredArgsConstructor
 public class TechnicianProfileController {
 
     private final TechnicianProfileService technicianProfileService;
-
-    public TechnicianProfileController(
-            TechnicianProfileService technicianProfileService) {
-        this.technicianProfileService = technicianProfileService;
-    }
 
     @PutMapping("/complete")
     public ResponseEntity<ApiResponse<?>> completeProfile(

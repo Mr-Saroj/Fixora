@@ -9,23 +9,19 @@ import com.saroj.fixora.repository.AnnouncementRepository;
 import com.saroj.fixora.repository.UserRepository;
 import com.saroj.fixora.response.ApiResponse;
 import com.saroj.fixora.service.AnnouncementService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class AnnouncementServiceImpl implements AnnouncementService {
 
-    @Autowired
-    private AnnouncementRepository announcementRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AnnouncementEventProducer announcementEventProducer;
+    private final  AnnouncementRepository announcementRepository;
+    private final UserRepository userRepository;
+    private final AnnouncementEventProducer announcementEventProducer;
 
     private static final String ADMIN_EMAIL = "admin@gmail.com";
 

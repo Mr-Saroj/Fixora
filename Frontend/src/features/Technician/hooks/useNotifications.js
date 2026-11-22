@@ -1,172 +1,319 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useAppSelector } from '../../../redux/hooks';
+
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useAppSelector, useAppDispatch } from '../../../redux/hooks';
+import { setUnreadCount } from '../../../redux/slices/notificationSlice';
 import useWebSocket from './useWebSocket';
-import useNotificationPolling from './useNotificationPolling';
 import * as notificationService from '../services/notificationService';
-import * as announcementService from '../services/announcementService'; // ✅ NEW
+import * as announcementService from '../services/announcementService';
+
+// Safely read IDs from localStorage
+const readIds = (key) => {
+  try {
+    if (typeof window === 'undefined') return [];
+
+    const value = JSON.parse(localStorage.getItem(key) || '[]');
+
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+// Extract array from either raw response or ApiResponse
+const extractArray = (response) => {
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data;
+  }
+
+  return [];
+};
 
 const useNotifications = () => {
   const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
 
-  // Single source of truth for the global Redux unread count.
-  // refetch() re-syncs Redux from the server after any mutation below.
-  const { refetch: refetchUnreadCount } = useNotificationPolling();
+  // Separate notification history for each technician
+  const technicianKey = user?.email || user?.id || 'unknown-technician';
+
+  const seenStorageKey = `fixora_seen_${technicianKey}`;
+  const hiddenStorageKey = `fixora_hidden_${technicianKey}`;
 
   const [notifications, setNotifications] = useState([]);
-  const [announcements, setAnnouncements] = useState([]); // ✅ NEW
+  const [announcements, setAnnouncements] = useState([]);
+
+  // Initialize localStorage history immediately
+  const [seenIds, setSeenIds] = useState(() =>
+    readIds(seenStorageKey)
+  );
+
+  const [hiddenIds, setHiddenIds] = useState(() =>
+    readIds(hiddenStorageKey)
+  );
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedNotification, setSelectedNotification] = useState(null);
 
-  // ── WebSocket handler ─────────────────────────────────────────────
-  const handleNewNotification = (newNotification) => {
+  // Reset local history if the logged-in technician changes
+  useEffect(() => {
+    setSeenIds(readIds(seenStorageKey));
+    setHiddenIds(readIds(hiddenStorageKey));
+    setSelectedNotification(null);
+  }, [seenStorageKey, hiddenStorageKey]);
+
+  // Fetch notifications from backend
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const [notifRes, annRes] = await Promise.all([
+        notificationService.getNotifications(),
+        announcementService.getAnnouncements(),
+      ]);
+
+      const notificationData = extractArray(notifRes);
+      const announcementData = extractArray(annRes);
+
+      setNotifications(notificationData);
+      setAnnouncements(announcementData);
+
+      console.log(
+        'Technician notifications loaded:',
+        notificationData.length
+      );
+
+    } catch (err) {
+      console.error('Fetch notifications error:', err);
+
+      setError(
+        err.response?.data?.message ||
+        'Failed to load notifications. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initial API call
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  // Add a new notification received through WebSocket
+  const handleNewNotification = useCallback((newNotification) => {
+    if (!newNotification?.id) return;
+
+    // Ignore notifications hidden by this technician
+    if (readIds(hiddenStorageKey).includes(newNotification.id)) {
+      return;
+    }
+
     setNotifications((prev) => {
-      const exists = prev.find((n) => n.id === newNotification.id);
+      const exists = prev.some(
+        (notification) => notification.id === newNotification.id
+      );
+
       if (exists) return prev;
+
       return [newNotification, ...prev];
     });
 
-    // A new notification arrived over the socket -> resync the global count too
-    refetchUnreadCount();
-
+    // Browser notification
     if (
       typeof window !== 'undefined' &&
       'Notification' in window &&
       window.Notification.permission === 'granted'
     ) {
-      new window.Notification(newNotification.title, {
-        body: newNotification.message,
+      new window.Notification(newNotification.title || 'New Job Available!', {
+        body: newNotification.message || 'A new job is available.',
       });
     }
-  };
+  }, [hiddenStorageKey]);
 
+  // WebSocket connection
   useWebSocket(user?.id, handleNewNotification);
 
+  // Request browser notification permission
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
       'Notification' in window &&
       window.Notification.permission === 'default'
     ) {
-      window.Notification.requestPermission();
+      window.Notification.requestPermission().catch((err) => {
+        console.warn('Notification permission request failed:', err);
+      });
     }
   }, []);
 
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      // ✅ NEW — fetch both in parallel
-      const [notifRes, annRes] = await Promise.all([
-        notificationService.getNotifications(),
-        announcementService.getAnnouncements(),
-      ]);
-
-      setNotifications(notifRes.data?.data || []);
-      setAnnouncements(annRes.data?.data || []); // ✅ NEW
-    } catch (err) {
-      setError('Failed to load notifications');
-      console.error('Fetch notifications error:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  // ✅ NEW — merge personal notifications + admin announcements into one list
+  // Combine job notifications and admin announcements
   const combined = useMemo(() => {
-    const tagged = notifications.map((n) => ({ ...n, type: 'PERSONAL' }));
-    const taggedAnn = announcements.map((a) => ({ ...a, read: true, type: 'ANNOUNCEMENT' }));
-    return [...tagged, ...taggedAnn].sort(
-      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-    );
-  }, [notifications, announcements]);
+    const personalNotifications = notifications
+      .filter((n) => !hiddenIds.includes(n.id))
+      .map((n) => ({
+        ...n,
+        type: 'PERSONAL',
+        read: seenIds.includes(n.id),
+      }));
 
-  // ── Local counts (for this page's UI only — NOT dispatched to Redux) ──
+    const adminAnnouncements = announcements.map((a) => ({
+      ...a,
+      type: 'ANNOUNCEMENT',
+      read: true,
+    }));
+
+    return [...personalNotifications, ...adminAnnouncements].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() -
+        new Date(a.createdAt).getTime()
+    );
+  }, [notifications, announcements, seenIds, hiddenIds]);
+
+  // Calculate unread count locally
   const unreadCount = useMemo(
-    () => combined.filter((n) => !n.read).length, // ✅ CHANGED: notifications -> combined
+    () => combined.filter((n) => !n.read).length,
     [combined]
   );
 
+  // Update Redux notification badge
+  useEffect(() => {
+    dispatch(setUnreadCount(unreadCount));
+  }, [unreadCount, dispatch]);
+
+  // Filter notifications
   const filteredNotifications = useMemo(() => {
-    if (activeFilter === 'unread') return combined.filter((n) => !n.read); // ✅ CHANGED
-    if (activeFilter === 'read') return combined.filter((n) => n.read);     // ✅ CHANGED
-    return combined; // ✅ CHANGED
+    if (activeFilter === 'unread') {
+      return combined.filter((n) => !n.read);
+    }
+
+    if (activeFilter === 'read') {
+      return combined.filter((n) => n.read);
+    }
+
+    return combined;
   }, [combined, activeFilter]);
 
-  const markAsRead = async (id) => {
-    const target = combined.find((n) => n.id === id); // ✅ NEW guard
-    if (target?.type === 'ANNOUNCEMENT') return;        // ✅ NEW guard
+  // Mark one notification as read
+  const markAsRead = (id) => {
+    const target = combined.find((n) => n.id === id);
 
-    try {
-      await notificationService.markAsRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    if (!target || target.type === 'ANNOUNCEMENT') return;
+
+    setSeenIds((prev) => {
+      const updatedIds = [...new Set([...prev, id])];
+
+      localStorage.setItem(
+        seenStorageKey,
+        JSON.stringify(updatedIds)
       );
-      setSelectedNotification((prev) =>
-        prev?.id === id ? { ...prev, read: true } : prev
-      );
-      refetchUnreadCount();
-    } catch (err) {
-      console.error('Mark as read error:', err);
-    }
+
+      return updatedIds;
+    });
+
+    setSelectedNotification((prev) =>
+      prev?.id === id ? { ...prev, read: true } : prev
+    );
   };
 
-  const markAsUnread = async (id) => {
-    const target = combined.find((n) => n.id === id); // ✅ NEW guard
-    if (target?.type === 'ANNOUNCEMENT') return;        // ✅ NEW guard
+  // Mark one notification as unread
+  const markAsUnread = (id) => {
+    const target = combined.find((n) => n.id === id);
 
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: false } : n))
-    );
+    if (!target || target.type === 'ANNOUNCEMENT') return;
+
+    setSeenIds((prev) => {
+      const updatedIds = prev.filter((seenId) => seenId !== id);
+
+      localStorage.setItem(
+        seenStorageKey,
+        JSON.stringify(updatedIds)
+      );
+
+      return updatedIds;
+    });
+
     setSelectedNotification((prev) =>
       prev?.id === id ? { ...prev, read: false } : prev
     );
-    refetchUnreadCount();
   };
 
-  const markAllAsReadHandler = async () => {
-    try {
-      await notificationService.markAllAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      refetchUnreadCount();
-    } catch (err) {
-      console.error('Mark all as read error:', err);
-    }
+  // Mark all personal notifications as read
+  const markAllAsRead = () => {
+    const personalIds = notifications
+      .filter((n) => !hiddenIds.includes(n.id))
+      .map((n) => n.id);
+
+    setSeenIds((prev) => {
+      const updatedIds = [
+        ...new Set([...prev, ...personalIds]),
+      ];
+
+      localStorage.setItem(
+        seenStorageKey,
+        JSON.stringify(updatedIds)
+      );
+
+      return updatedIds;
+    });
+
+    setSelectedNotification((prev) =>
+      prev && prev.type !== 'ANNOUNCEMENT'
+        ? { ...prev, read: true }
+        : prev
+    );
   };
 
-  const deleteNotificationHandler = async (id) => {
-    const target = combined.find((n) => n.id === id); // ✅ NEW guard
-    if (target?.type === 'ANNOUNCEMENT') return;        // ✅ NEW guard
+  // Hide one notification for this technician only
+  const deleteNotification = (id) => {
+    const target = combined.find((n) => n.id === id);
 
-    try {
-      await notificationService.deleteNotification(id);
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-      if (selectedNotification?.id === id) setSelectedNotification(null);
-      refetchUnreadCount();
-    } catch (err) {
-      console.error('Delete notification error:', err);
-    }
-  };
+    if (!target || target.type === 'ANNOUNCEMENT') return;
 
-  const clearAll = async () => {
-    try {
-      await notificationService.clearAllNotifications();
-      setNotifications([]); // announcements stay — clearAll only clears personal
+    setHiddenIds((prev) => {
+      const updatedIds = [...new Set([...prev, id])];
+
+      localStorage.setItem(
+        hiddenStorageKey,
+        JSON.stringify(updatedIds)
+      );
+
+      return updatedIds;
+    });
+
+    if (selectedNotification?.id === id) {
       setSelectedNotification(null);
-      refetchUnreadCount();
-    } catch (err) {
-      console.error('Clear all error:', err);
     }
+  };
+
+  // Hide all personal notifications for this technician only
+  const clearAll = () => {
+    const personalIds = notifications.map((n) => n.id);
+
+    setHiddenIds((prev) => {
+      const updatedIds = [
+        ...new Set([...prev, ...personalIds]),
+      ];
+
+      localStorage.setItem(
+        hiddenStorageKey,
+        JSON.stringify(updatedIds)
+      );
+
+      return updatedIds;
+    });
+
+    setSelectedNotification(null);
   };
 
   return {
-    notifications: combined, // ✅ CHANGED: was `notifications`
+    notifications: combined,
     loading,
     error,
     activeFilter,
@@ -178,8 +325,8 @@ const useNotifications = () => {
     fetchNotifications,
     markAsRead,
     markAsUnread,
-    markAllAsRead: markAllAsReadHandler,
-    deleteNotification: deleteNotificationHandler,
+    markAllAsRead,
+    deleteNotification,
     clearAll,
   };
 };
