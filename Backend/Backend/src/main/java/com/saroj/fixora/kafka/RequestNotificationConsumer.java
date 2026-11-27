@@ -19,14 +19,10 @@ public class RequestNotificationConsumer {
 
     private final NotificationRepository notificationRepository;
 
-    @KafkaListener(
-            topics = "request-events",
-            groupId = "fixora-notification-group"
-    )
+    @KafkaListener(topics = "request-events", groupId = "fixora-notification-group")
     public void consumeRequestEvent(RequestEvent event) {
 
-        if (event == null ||
-                !"REQUEST_CREATED".equals(event.getEvent())) {
+        if (event == null) {
             return;
         }
 
@@ -47,8 +43,7 @@ public class RequestNotificationConsumer {
         notification.setMessage(
                 "A new " + event.getCategory()
                         + " job is available in "
-                        + event.getCity()
-        );
+                        + event.getCity());
 
         notification.setCategory(event.getCategory());
         notification.setCity(event.getCity());
